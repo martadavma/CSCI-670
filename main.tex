@@ -1,0 +1,151 @@
+\documentclass{article}
+
+\usepackage[english]{babel}
+\usepackage[letterpaper,top=2cm,bottom=2cm,left=3cm,right=3cm,marginparwidth=1.75cm]{geometry}
+
+% Useful packages
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\usepackage{graphbox}
+\usepackage{microtype}
+\usepackage{paralist, enumitem}
+\usepackage{pifont}
+\usepackage{subcaption}
+\usepackage{amsmath}
+
+\newcommand{\add}{\operatorname{add}}
+\newcommand{\mult}{\operatorname{mult}}
+\newcommand{\isZero}{\operatorname{0?}}
+\newcommand{\Succ}{\operatorname{\mathit{S}}}
+\newcommand{\UnSucc}{\operatorname{\Succ^{-1}}}
+\newcommand{\comptype}{\operatorname{type}}
+\newcommand{\gcp}{\operatorname{gcp}}
+
+\title{Recovering Recursive Function Calls from Program Unrollings}
+\author{Marta Dávila Mateu}
+
+\begin{document}
+\maketitle
+
+
+
+
+\begin{figure}[h]
+\begin{subfigure}{0.17\textwidth}
+  \centering \tiny
+  \begin{alignat*}{1}
+  \mult(M, N) & = a, \text{ where} \\
+            a & = \text{if } b \text{ then } 0 \text{ else } c, \\
+            b & = \isZero M, \\
+            c & = \add(d, N), \\
+            d & = \mult(e, N), \\
+            e & = \UnSucc M, \text{ and where} \\
+  \add(M, N) & = \cdots
+  \end{alignat*}
+  %
+  \caption{} % Mult in SSA form
+  \label{sfig:teaser:ssa}
+\end{subfigure}
+%
+\hfill
+%
+\begin{subfigure}{0.3\textwidth}
+  \centering
+  \includegraphics[width=\textwidth, trim = 0cm -2.5cm 0cm 0cm]{images/mult_rec.pdf}
+  \caption{} % Recursive circuit of Mult
+  \label{sfig:teaser:rec}
+\end{subfigure}
+%
+\hfill
+%
+\begin{subfigure}{0.45\textwidth}
+  \centering
+  \includegraphics[width=\textwidth, trim = 0cm -1cm 0cm 0cm]{images/unrolling_mult.pdf}
+  \caption{} % Circuit unrolling of Mult
+  \label{sfig:teaser:unrolled}
+\end{subfigure}
+%
+\caption{The program that multiplies numbers represented in unary form when expressed in an SSA-like notation (\ref{sfig:teaser:ssa}). Here, $\Succ$ and $\UnSucc$ represent the successor and predecessor functions.
+  This program may be viewed as a recursive circuit shown in Figure~\ref{sfig:teaser:rec}. Using standard techniques such as function inlining, loop unrolling, we can convert Figure~\ref{sfig:teaser:rec} into computational structures such as that in Figure~\ref{sfig:teaser:unrolled}. The shaded green and orange regions represent the unrollings of the function calls to add and mult, respectively. In this paper, we ask: \emph{Is it possible to recover the function calls form Figure~\ref{sfig:teaser:unrolled} to form Figure~\ref{sfig:teaser:rec}?}}
+\vspace{0.25em}
+\label{fig:teaser}
+\end{figure}
+
+
+
+
+\begin{abstract}
+Abstract needed?
+\end{abstract}
+
+
+
+
+\section{Stack Assignment}
+
+We refer to stack assignment as the identification of legal stacks in a program life. It can be used for study and analyize function calls and memory allocation. It can be also used for program synthesis. This has many applications for instance Debugging, finding the exact stack 
+
+1. Debugging
+Call Stack Analysis: When an error occurs in a program, stack detection is used to inspect the call stack. This shows the sequence of function calls leading to the error, helping developers trace and fix bugs.
+Stack Overflow Detection: In recursive functions or programs with excessive memory usage, stack overflow can occur. Stack detection can identify when the stack limit is about to be exceeded, preventing crashes.
+2. Memory Management
+Memory Leaks: Stack detection helps monitor memory allocation in the stack and can be used to detect improper memory usage that might cause leaks or inefficiencies.
+Stack Frame Analysis: For efficient memory usage, stack detection can track stack frame sizes during function execution, allowing better optimization of memory management.
+3. Security
+Stack-Based Buffer Overflow Detection: Attackers sometimes exploit vulnerabilities through buffer overflow attacks on the stack. Stack detection mechanisms, like canaries or other safeguards, are employed to detect and mitigate such threats.
+Return-Oriented Programming (ROP) Detection: Stack detection can be used to identify patterns of stack manipulation common in ROP attacks, where an attacker tries to hijack a program's control flow using legitimate code.
+4. Program Analysis and Performance Monitoring
+Profiling Function Calls: Stack detection is often used in performance profiling tools to monitor how deeply function calls are nested, analyze recursion depth, and track function call times.
+Concurrency Debugging: In multi-threaded programs, stack detection can track and visualize how different threads are executing, especially when dealing with synchronization issues like deadlocks.
+5. Compilers and Virtual Machines
+Stack-Based Execution Detection: In stack-based virtual machines (e.g., Java Virtual Machine, Python's bytecode interpreter), stack detection helps in optimizing execution by analyzing how operations use the stack for pushing and popping operands.
+Stack Unwinding: During exception handling, stack detection is critical for unwinding the stack to find the appropriate exception handler.
+
+Bug detectiont: easy find line fault, hard to find stack fault. Important to study data.
+Recursive program synthesis: easy to find non-recursive solution, by finding the line and stack assgnment we can recover a recursive program.
+Programm unrolling in opposite direction: no idea how this is called.
+Compiler optimization: ??
+Automated program otpimization: ??
+Help in many fields.
+
+
+
+\section{State Of The Art}
+In recent years much research has been done, like 1 2 and 3.
+1 does x
+2 does y
+3 does z.
+
+The problems faced are a b and c which have raised the following algorithm questions...
+
+
+
+\section{Mathematical Formulation}
+\subsection{Program to Graph}
+explain as in OOPSLA paper
+
+
+
+
+\subsection{Correctness}
+For a stack assignment to be correct it must follow that...
+laws of recusion related to stacks
+
+
+
+
+\subsection{Graph Coloring Formulation}
+For all v in G blah blah blah
+
+
+
+
+\subsection{Conjectures}
+
+
+
+\bibliographystyle{alpha}
+\bibliography{sample}
+
+\end{document}
