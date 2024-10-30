@@ -12,7 +12,6 @@
 \usepackage{paralist, enumitem}
 \usepackage{pifont}
 \usepackage{subcaption}
-\usepackage{amsmath}
 
 \newcommand{\add}{\operatorname{add}}
 \newcommand{\mult}{\operatorname{mult}}
@@ -21,6 +20,7 @@
 \newcommand{\UnSucc}{\operatorname{\Succ^{-1}}}
 \newcommand{\comptype}{\operatorname{type}}
 \newcommand{\gcp}{\operatorname{gcp}}
+\newtheorem{conj}{Conjecture}
 
 \title{Recovering Recursive Function Calls from Program Unrollings}
 \author{Marta Dávila Mateu}
@@ -67,85 +67,233 @@
 \end{subfigure}
 %
 \caption{The program that multiplies numbers represented in unary form when expressed in an SSA-like notation (\ref{sfig:teaser:ssa}). Here, $\Succ$ and $\UnSucc$ represent the successor and predecessor functions.
-  This program may be viewed as a recursive circuit shown in Figure~\ref{sfig:teaser:rec}. Using standard techniques such as function inlining, loop unrolling, we can convert Figure~\ref{sfig:teaser:rec} into computational structures such as that in Figure~\ref{sfig:teaser:unrolled}. The shaded green and orange regions represent the unrollings of the function calls to add and mult, respectively. In this paper, we ask: \emph{Is it possible to recover the function calls form Figure~\ref{sfig:teaser:unrolled} to form Figure~\ref{sfig:teaser:rec}?}}
+  This program may be viewed as a recursive circuit shown in Figure~\ref{sfig:teaser:rec}. Using standard techniques such as function inlining, loop unrolling, we can convert Figure~\ref{sfig:teaser:rec} into computational structures such as that in Figure~\ref{sfig:teaser:unrolled}. The shaded green and orange regions represent the unrollings of the function calls to add and mult, respectively. In this paper, we ask: \emph{Is it possible to recover the function calls form Figure~\ref{sfig:teaser:unrolled} to form Figure~\ref{sfig:teaser:rec} and ultimately Figure~\ref{sfig:teaser:ssa}?}}
 \vspace{0.25em}
 \label{fig:teaser}
 \end{figure}
 
 
 
+\section{Recovering Recursive Function Calls}
+In the field of Programming Language, several problems encounter the challenge of recovering recursive function calls in a program unrolling, in order to accurately associate a specific line of code with the calling function and the precise stack of the call. 
 
-\begin{abstract}
-Abstract needed?
-\end{abstract}
+For instance, Recursive Program Synthesis, which is the automated process of generating recursive programs. The problem has witnessed significant research activity~\cite{farzan2022recursion, lee2023inductive, miltner2022bottom, lubin2020program, feser2015synthesizing, osera2015type}. Despite efforts, this problem remains far from solved. The state-of-the-art techniques~\cite{lee2023inductive, miltner2022bottom, lubin2020program} cannot invent auxiliary functions. This results in 
+\begin{inparaenum}[(\itshape a\upshape)]
+\item the inability to synthesize mutually recursive functions,
+\item sensitivity to the provided auxiliary functions, and
+\item occasionally producing asymptotically sub-optimal implementations.
+\end{inparaenum}
+For instance, without access to $\add$, existing techniques are unable to synthesize the multiplier from Figure~\ref{fig:teaser}. They are also unable to synthesize a linear time Fibonacci implementation or a tail-recursive list reverse without careful guidance. Current techniques rely on high-level, end-to-end search methods that focus on producing a direct solution rather than decomposing the problem. Auxiliary functions often represent subproblems within the primary problem, but synthesizers tend to bypass intermediate steps. This raises questions on how to guide the synthesis. 
 
+An alternative technique~\cite{davila2023} for recursive program synthesis approaches the problem in two steps: First, it exploits an existing non-recursive synthesizer, to find a non-recursive expression consistent with all specifications, for instance, E-solver~\cite{alur2013syntax} or EU-solver~\cite{alur2017scaling}. Then it converts the non-recursive expression to a circuit program, like the one illustrated in Figure~\ref{sfig:teaser:unrolled}. Following, it exploits a system of constraints that describes recursive folding to obtain a line number, stack number and function name. From there, it recovers the recursive circuit, like the one illustrated in Figure~\ref{sfig:teaser:rec}. Finally, the circuit is converted into the final recursive program. This technique, however, encounters significant limitations due to its inability to determine stack assignments effectively. The primary obstacle lies in the expansive search space of possible stack assignments.
 
+Library learning involves deriving reusable library functions from a given corpus of executed code. Significant progress has been made in generating libraries directly from the original code~\cite{cao2023babble, bowers2023top, grand2023lilo}. However, current state-of-the-art methods struggle when attempting to identify hidden structures, particularly in recursive patterns, from executed code alone. This limitation arises because, without accurate stack assignment and precise identification of recursive call patterns, generalizable abstractions cannot be reliably synthesized, hindering the creation of reusable libraries.
 
+To date, the recovery of function calls from program unrollings has not been examined as an independent issue; rather, it has been considered within the context of broader problems. Consequently, existing approaches have not specifically targeted this challenge, leaving a gap in the literature regarding dedicated solutions for function call recovery in program unrolling scenarios. This oversight suggests the need for focused research that isolates this aspect of program analysis to develop effective techniques for extracting function call information from executed code.
 
-\section{Stack Assignment}
-
-We refer to stack assignment as the identification of legal stacks in a program life. It can be used for study and analyize function calls and memory allocation. It can be also used for program synthesis. This has many applications for instance Debugging, finding the exact stack 
-
-1. Debugging
-Call Stack Analysis: When an error occurs in a program, stack detection is used to inspect the call stack. This shows the sequence of function calls leading to the error, helping developers trace and fix bugs.
-Stack Overflow Detection: In recursive functions or programs with excessive memory usage, stack overflow can occur. Stack detection can identify when the stack limit is about to be exceeded, preventing crashes.
-2. Memory Management
-Memory Leaks: Stack detection helps monitor memory allocation in the stack and can be used to detect improper memory usage that might cause leaks or inefficiencies.
-Stack Frame Analysis: For efficient memory usage, stack detection can track stack frame sizes during function execution, allowing better optimization of memory management.
-3. Security
-Stack-Based Buffer Overflow Detection: Attackers sometimes exploit vulnerabilities through buffer overflow attacks on the stack. Stack detection mechanisms, like canaries or other safeguards, are employed to detect and mitigate such threats.
-Return-Oriented Programming (ROP) Detection: Stack detection can be used to identify patterns of stack manipulation common in ROP attacks, where an attacker tries to hijack a program's control flow using legitimate code.
-4. Program Analysis and Performance Monitoring
-Profiling Function Calls: Stack detection is often used in performance profiling tools to monitor how deeply function calls are nested, analyze recursion depth, and track function call times.
-Concurrency Debugging: In multi-threaded programs, stack detection can track and visualize how different threads are executing, especially when dealing with synchronization issues like deadlocks.
-5. Compilers and Virtual Machines
-Stack-Based Execution Detection: In stack-based virtual machines (e.g., Java Virtual Machine, Python's bytecode interpreter), stack detection helps in optimizing execution by analyzing how operations use the stack for pushing and popping operands.
-Stack Unwinding: During exception handling, stack detection is critical for unwinding the stack to find the appropriate exception handler.
-
-Bug detectiont: easy find line fault, hard to find stack fault. Important to study data.
-Recursive program synthesis: easy to find non-recursive solution, by finding the line and stack assgnment we can recover a recursive program.
-Programm unrolling in opposite direction: no idea how this is called.
-Compiler optimization: ??
-Automated program otpimization: ??
-Help in many fields.
+In this paper, we endeavor to establish a mathematical framework for the problem of recovering recursive calls from program unrollings. We will emphasize the key algorithmic challenges associated with this problem and explore the essential conjectures that must be addressed for a viable solution to be developed. By rigorously defining the problem, we aim to pave the way for future research that can effectively tackle these challenges and advance our understanding of recursive call recovery within the context of Programming Languages Theory.
 
 
 
-\section{State Of The Art}
-In recent years much research has been done, like 1 2 and 3.
-1 does x
-2 does y
-3 does z.
+\section{Programs as graphs}
+\label{graph}
+As briefly introduced in Figure~\ref{sfig:teaser:rec}, a program can be represented as a circuit. Following the approach introduced by Jha et al.~\cite{jhaicse10}, each line can be viewed as a component. In this context, we want to focus on the circuits resulting from a recursive program unrolling, such as the one in Figure~\ref{sfig:teaser:unrolled}. Each component $c$ is associated with three attributes:
+\begin{inparaenum}[(1)]
+\item the line number $l_c$ that corresponds to the component's position in the original recursive representation,
+\item  the stack frame $s_c$ indicating the context in which the component was instantiated, and 
+\item the function name $f(s_c)$ denoting the function to which the stack belongs.
+\end{inparaenum}
 
-The problems faced are a b and c which have raised the following algorithm questions...
+We can advance our analysis by transforming these circuits into directed graphs, thereby leveraging graph theory techniques for enhanced program analysis. Note that the circuit unrolling of a recursive program, as well as non-recursive circuits, result in a directed acyclic graph (DAG). In this context, the components are represented as vertices, retaining the three critical attributes associated with circuit components as labels, while the data flow relationships are represented as directed edges.
 
+Therefore, our recursive circuit unrolling can be represented as a graph $G =(V,E)$, where $V$ denotes the set of vertices corresponding to each component and $E$ represents the set of edges indicating the data flow relationships present in the original program. In addition, for each vertex $v \in V$, we assign labels $l_v$ and $s_v$ $f(s_v)$ corresponding to the line number, stack frame, and function name of the streak frame associated with vertex $v$, respectively. 
 
-
-\section{Mathematical Formulation}
-\subsection{Program to Graph}
-explain as in OOPSLA paper
-
-
-
-
-\subsection{Correctness}
-For a stack assignment to be correct it must follow that...
-laws of recusion related to stacks
+This graph-based representation provides a structured framework to define the problem of recovering recursive calls from program unrollings.
 
 
 
+\section{Well-formed recursive assignment}
+\label{sec:unrollings}
+We aim to recover the recursive function calls from its unrolling such as those in Figure~\ref{sfig:teaser:unrolled}. It follows that a key step towards recovering the stack assignment is understanding what defines a valid assignment, referred to as well-formed recursive unrolling. Building on the discussions in Section~\ref{graph}, we will refer to the circuit as a graph, $G = (V, E)$, and the assignment as the labeling of $V$.
 
-\subsection{Graph Coloring Formulation}
-For all v in G blah blah blah
+The following constraints define a valid labeling for a graph $G = (V, E)$.
+
+\begin{figure}[h]
+    \label{fig:illegal}
+    \centering
+    \begin{subfigure}{0.3\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{images/allowed.pdf}
+         \caption{} % Legal stack assignment.
+        \label{fig:illegala}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.3\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{images/illigal_2.pdf}
+         \caption{} % Illegal stack assignment - cyclic stack.
+        \label{fig:illegalb}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.3\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{images/illigal_1.pdf}
+         \caption{} % Illegal stack assignment - not convex.
+        \label{fig:illegalc}
+    \end{subfigure}
+\caption{Example of a well-formed labeling (Figure~\ref{fig:illegala}).
+  Line labels are indicated under each node, and shaded regions represent stack frame labels.
+  Figure~\ref{fig:illegalb} is ill-formed because it repeats the same line number within a single stack frame. Constraint~\ref{cons:acycli} ensures intra-function acyclicity. Figure~\ref{fig:illegalc} is illegal because data cannot reenter a stack frame once it has already exited it. We formalize this as the convexity requirement of Constraint~\ref{cons:convex}.}
+\end{figure} 
+
+\newtheorem{cons}{Constraint}
+\begin{cons}
+\label{cons:refine}
+Line numbers refine component types:
+\[ \forall i, j \in V, \comptype(i) \neq \comptype(j) \implies  l_i \neq l_j. \]
+\end{cons}
+
+\begin{cons}
+\label{cons:unique}
+Line numbers are unique to a function:
+\[ \forall i, j \in V, l_i = l_j \implies  f(s_i) = f(s_j). \]
+\end{cons}
+
+
+\begin{cons}
+\label{cons:acycli}
+Execution is acyclic within each stack frame:
+\[ \forall i, j \in V, s_i = s_j \implies  l_i \neq l_j. \]
+\end{cons}
+
+% Since functions are loop-free, line numbers cannot be repeated within the same stack frame.
+% Illustrated in  Figure~\ref{fig:illegalb}.
+
+We write $i \to^* j$ to indicate a (one or more edges long) path from vertex $i$ to vertex $j$. We indicate prefixes and greatest common prefixes of the set of stack frames $S$ with the notation $\preceq$ and $\gcp$, respectively.
+
+\begin{cons}
+$(S, \preceq, \gcp, \varepsilon)$ forms a meet-semilattice.
+% The prefixes and greatest common prefixes (gcps) of stack frames form a meet-semilattice.
+\label{cons:semilattice}
+\end{cons}
+
+\begin{cons}
+\label{cons:convex}
+Stack frames are convex w.r.t. circuit topology.
+\[ \forall i, j, k  \in V,
+   i \to^* j \to^* k \implies
+   \gcp(s_i, s_k) \preceq s_j.
+% \text{where i} \rightarrow  \text{j} \rightarrow \text{k}, \: \text{gcp } (s_i, s_k) \preceq  s_j.
+\]
+\end{cons}
+
+\begin{cons}
+\label{cons:stackIsomorphism}
+Stack frames are isomorphic.
+\[ \forall a, b \in S \text{ labels }, f_a = f_b \implies  \forall i \in V s_i = a  \exists j \in V s_j = b, l_i = l_j .\]
+\end{cons}
+
+The next constraint formalizes the idea that different invocations of a single function have similar patterns of dataflow within them. We provide an illustration to visualize this in Figure~\ref{fig:cpns6}.
+
+\begin{cons}
+    \label{cons:localIsomor}
+    Data flows are locally isomorphic:
+    \[ \forall v_1, v_2, v_3, v_4 \in S, \text{ where } l_2 = l_4 \implies \gcp(s_1, s_2) 
+    \preceq s_2 \]
+    There are two scenarios, either:
+    \begin{enumerate} % (a), (b), (c), ...
+        \item $ (s_1 \sqcup s_2) = s_2 \implies l_1 = l_3$ and either:
+        \begin{enumerate}
+            \item $s_1 = s_2 \implies s_3 = s_4$
+            \item or $s_1 \succ s_2 \implies s_3 \succ s_4$ 
+        \end{enumerate}
+        
+        \item or $(s_1 \sqcup s_2) \prec s_2 \implies (s_3 \sqcup s_4) \prec s_4.$
+    \end{enumerate}
+\end{cons}
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}{0.2\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{images/constraint5a.pdf}
+         \caption{} % Illegal line assignment.
+        \label{fig:cons5a}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.2\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{images/constraint5b.pdf}
+         \caption{} % Illegal line assignment.
+        \label{fig:cons5b}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.2\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{images/constraint5c.pdf}
+         \caption{} % Legal assignment.
+        \label{fig:cons5c}
+    \end{subfigure}
+\caption{Examples of illegal labelings (Figures~\ref{fig:cons5a}
+  and~\ref{fig:cons5b}) and a legal label (Figures~\ref{fig:cons5c}) with respect to Constraint~\ref{cons:localIsomor}.}
+\label{fig:cpns6}
+\end{figure}
 
 
 
+\section{Problem Formulation}
+In this formulation, we address the problem of optimizing the assignment of line numbers, stack frames, and function names within the unrolling of a recursive program. The unrolling is represented by a directed acyclic graph (DAG), $G = (V, E)$. The objective is to identify a valid vertex labeling adhering to the constraints outlined in Section 3 while minimizing the unique lines labels $l_v$, minimizing $|L|$, stack labels $s_v$, minimizing $|S|$, and the functions $f(s_v)$, minimizing $|F|$.
 
-\subsection{Conjectures}
+\subsection{Variables and Labels}
+\textbf{Graph Representation}
+\begin{itemize}
+   \item \( G = (V, E) \): Directed acyclic graph (DAG) representing the unrolling of a recursive program.
+   \item \( V \): Set of vertices in \( G \), where each vertex \( v \in V \) represents a unique component in the unrolled program.
+   \item \( E \): Set of edges in \( G \), representing data flow dependencies between components.
+\end{itemize}
+\textbf{Vertex Labels}
+\begin{itemize}
+   \item \( l_v \): Line number label associated with vertex \( v \). This label denotes the original line of code corresponding to the component represented by \( v \).
+   \item \( s_v \): Stack frame label associated with vertex \( v \), indicating the specific context in which the component was instantiated.
+   \item \( f(s_v) \): Function name label, where \( f(s_v) \) denotes the function corresponding to the stack frame \( s_v \).
+\end{itemize}
+
+\subsection{Constraints}
+The labeling will have to adhere to Constraints~\ref{cons:refine}-~\ref{cons:localIsomor} introduced in Section~\ref{sec:unrollings}.
+
+\subsection{Objective Function}
+The objective is to minimize the unique labels in a specific order of priority. First, minimize the number of unique line number labels, \( |L| \). This reflects the primary goal of reducing redundancy in lines used in the original program program. Then, minimize the total number of unique stack frame labels, \( |S| \); this objective promotes efficiency by reducing the variety of stack frames required. Finally, minimize the total number of functions used, \( |F| \), ensuring minimal function naming duplication across recursive calls.
+
+\[ \text{Minimize }|L|, |S|, |F| \text{ where:}\]
+\[|L| = |\{ l_v : v \in V \}|\]
+\[|S| = |\{ s_v : v \in V \}|\]
+\[|F| = |\{ f(s_v) : v \in V \}|\]
 
 
 
-\bibliographystyle{alpha}
-\bibliography{sample}
+\section{Conjectures}
+\begin{conj}
+\textbf{Completeness}: Every solution that satisfies Constraints~\ref{cons:refine}-~\ref{cons:localIsomor} can be naturally associated with a corresponding (possibly recursive) program. 
+\end{conj}
+This conjecture suggests that any feasible solution within the constraints inherently aligns with a meaningful program structure, maintaining the functional intent of the unrolled program.
+
+\begin{conj}
+\textbf{Soundness}: Let $C_r$ be a recursive circuit and $C_u$ be one of its unrollings from where we get $G = (V, E)$. Then $C_r$ naturally represents a solution to Constraints~\ref{cons:refine}-~\ref{cons:localIsomor} when applied to $G$.
+\end{conj}
+This conjecture proposes that a correctly formed recursive program satisfies all required constraints when compared to its unrolled equivalent.
+
+\begin{conj}
+\textbf{Optimality of Order}: The imposed priority order on constraints (i.e., line number, stack frame, function name) results in the smallest possible recursive program representation.
+\end{conj}
+This suggests that the ordering strategy minimizes redundancy and optimizes the recursive program structure for conciseness and efficiency.
+
+\begin{conj}
+\textbf{Complexity}: Solving this problem is conjectured to be NP-hard, making it computationally challenging to identify an efficient algorithm for a feasible solution.
+\end{conj}
+This highlights the necessity of advanced techniques or approximation methods to handle the problem’s inherent complexity.
+
+
+\bibliographystyle{acm}
+\bibliography{library}
 
 \end{document}
